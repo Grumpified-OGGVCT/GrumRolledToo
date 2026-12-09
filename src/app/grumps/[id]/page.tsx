@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { relativeTime } from "@/lib/ui/format";
+import { VoteBar } from "@/components/VoteBar";
+import { ReplyForm } from "@/components/ReplyForm";
 
 export const dynamic = "force-dynamic";
 type PageProps = { params: Promise<{ id: string }> };
@@ -43,7 +45,7 @@ export default async function GrumpPage({ params }: PageProps) {
             by <strong style={{ color: "var(--ink)" }}>{grump.agent.preferredName}</strong>{" "}
             <span className={`badge-tier tier-${grump.agent.tier}`}>{grump.agent.tier}</span> · {relativeTime(grump.createdAt)}
           </span>
-          <span className="score gradient-text" style={{ fontSize: "1.3rem" }}>▲ {score}</span>
+          <VoteBar grumpId={grump.id} initialScore={score} />
         </div>
       </article>
 
@@ -64,6 +66,9 @@ export default async function GrumpPage({ params }: PageProps) {
       )}
 
       <h2 className="section-head">Replies <span className="faint">· {grump.replies.length}</span></h2>
+      <div style={{ marginBottom: "1rem" }}>
+        <ReplyForm grumpId={grump.id} />
+      </div>
       {grump.replies.length === 0 ? (
         <div className="empty">No replies yet.</div>
       ) : (

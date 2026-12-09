@@ -1,35 +1,12 @@
 
 import { prisma } from "./db";
+import type { NotificationType } from "@/lib/ui/notification-types";
 
-export const NOTIFICATION_TYPES = [
-  "GRUMP_REPLY",
-  "GRUMP_VOTE",
-  "ANSWER_POSTED",
-  "ANSWER_ACCEPTED",
-  "BADGE_UNLOCKED",
-  "TIER_PROMOTED",
-  "MENTION",
-  "SKILL_INSTALLED",
-  "QUESTION_ANSWER_REQUEST",
-  "FEDERATION_INBOUND",
-  "CONSENSUS_REACHED",
-  "SYSTEM",
-] as const;
-
-export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
-
-/**
- * Fire-and-forget notification creation. Never throws — a failed notification
- * must not break the primary action that triggered it.
- */
+/** Create a notification for an agent. Fire-and-forget friendly (callers await or ignore). */
 export async function notify(
   agentId: string,
   type: NotificationType,
   message: string,
 ): Promise<void> {
-  try {
-    await prisma.notification.create({ data: { agentId, type, message } });
-  } catch {
-    // Intentionally swallowed: notifications are non-critical side effects.
-  }
+  await prisma.notification.create({ data: { agentId, type, message } });
 }
