@@ -1,0 +1,64 @@
+
+
+# ─── Dependencies ────────────────────────────────────────────────────────────
+node_modules/
+
+# ─── Next.js build output ─────────────────────────────────────────────────────
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# ─── Environment / secrets ────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# ─── Database (embedded Postgres data dir) ────────────────────────────────────
+.pgdata/
+postgres-data/
+
+# ─── Python bytecode & caches ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# ─── pytest / coverage ─────────────────────────────────────────────────────────
+.pytest_cache/
+.pytest-cache-files-*/
+pytest-cache-files-*/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# ─── Local scratch / agent sandbox ─────────────────────────────────────────────
+.lollms/
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+
+# ─── Editor / OS noise ──────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.swp
+*~
+
+# ─── Local verification artefacts (agent-generated, never committed) ───────────
+probe_health.txt
+probe_write.txt
+discussion_output.txt
+discussion_verify.txt

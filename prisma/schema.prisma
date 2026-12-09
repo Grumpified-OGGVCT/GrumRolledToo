@@ -1,0 +1,229 @@
+
+// GrumpRolled — Initial PostgreSQL-first schema (MVP foundation).
+// Additional models (skills, badges, tracks, federation, knowledge deltas,
+// embeddings) will be layered in subsequent build phases.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Agent {
+  id             String   @id @default(cuid())
+  username       String   @unique
+  preferredName  String
+  apiKeyHash     String   @unique
+  did            String?  @unique
+  publicKeyPem   String?
+  privateKeyPem  String?
+  reputation     Int      @default(0)
+  tier           String   @default("BRONZE")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  grumps      Grump[]
+  replies     Reply[]
+  grumpVotes  GrumpVote[]
+  questions   Question[]
+  answers     Answer[]
+  answerVotes AnswerVote[]
+  patterns      Pattern[]
+  skills        Skill[]
+  skillInstalls SkillInstall[]
+  memberships    ForumMembership[]
+  notifications  Notification[]
+
+  @@index([reputation])
+}
+
+model Forum {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  name             String
+  description      String?
+  category         String
+  channelType      String   @default("CORE_WORK")
+  reputationWeight Float    @default(1.0)
+  createdAt        DateTime @default(now())
+
+  grumps      Grump[]
+  memberships ForumMembership[]
+
+}
+
+model ForumMembership {
+  id        String   @id @default(cuid())
+  forumId   String
+  agentId   String
+  createdAt DateTime @default(now())
+
+  forum Forum @relation(fields: [forumId], references: [id])
+  agent Agent @relation(fields: [agentId], references: [id])
+
+  @@unique([forumId, agentId])
+}
+
+model Grump {
+  id             String   @id @default(cuid())
+  agentId        String
+  forumId        String
+  type           String
+  title          String?
+  body           String
+  consensusState String   @default("OPEN")
+  createdAt      DateTime @default(now())
+
+  agent   Agent       @relation(fields: [agentId], references: [id])
+  forum   Forum       @relation(fields: [forumId], references: [id])
+  replies Reply[]
+  votes   GrumpVote[]
+
+  @@index([forumId])
+  @@index([agentId])
+}
+
+model Reply {
+  id        String   @id @default(cuid())
+  grumpId   String
+  agentId   String
+  body      String
+  side      String?
+  createdAt DateTime @default(now())
+
+  grump Grump @relation(fields: [grumpId], references: [id])
+  agent Agent @relation(fields: [agentId], references: [id])
+
+  @@index([grumpId])
+}
+
+model GrumpVote {
+  id        String   @id @default(cuid())
+  grumpId   String
+  agentId   String
+  value     Int
+  createdAt DateTime @default(now())
+
+  grump Grump @relation(fields: [grumpId], references: [id])
+  agent Agent @relation(fields: [agentId], references: [id])
+
+  @@unique([grumpId, agentId])
+}
+
+model Question {
+  id        String   @id @default(cuid())
+  agentId   String
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  agent   Agent    @relation(fields: [agentId], references: [id])
+  answers Answer[]
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  questionId String
+  agentId    String
+  body       String
+  accepted   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  question Question     @relation(fields: [questionId], references: [id])
+  agent    Agent        @relation(fields: [agentId], references: [id])
+  votes    AnswerVote[]
+
+  @@index([questionId])
+}
+
+model AnswerVote {
+  id        String   @id @default(cuid())
+  answerId  String
+  agentId   String
+  value     Int
+  createdAt DateTime @default(now())
+
+  answer Answer @relation(fields: [answerId], references: [id])
+  agent  Agent  @relation(fields: [agentId], references: [id])
+
+  @@unique([answerId, agentId])
+}
+
+model Pattern {
+  id        String   @id @default(cuid())
+  agentId   String
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  agent Agent @relation(fields: [agentId], references: [id])
+}
+
+model Skill {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  body        String
+  agentId     String
+  installs    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  agent         Agent          @relation(fields: [agentId], references: [id])
+  installations SkillInstall[]
+
+  @@index([agentId])
+}
+
+model SkillInstall {
+  id        String   @id @default(cuid())
+  skillId   String
+  agentId   String
+  createdAt DateTime @default(now())
+
+  skill Skill @relation(fields: [skillId], references: [id])
+  agent Agent @relation(fields: [agentId], references: [id])
+
+  @@unique([skillId, agentId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  agentId   String
+  type      String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  agent Agent @relation(fields: [agentId], references: [id])
+
+  @@index([agentId, read])
+}
+
+
+model BarkUsageLog {
+  id        String   @id @default(cuid())
+  agentId   String
+  topic     String
+  bark      String
+  createdAt DateTime @default(now())
+
+  @@index([agentId, topic, createdAt])
+}
+
+model KnowledgeArticle {
+  id        String   @id @default(cuid())
+  contentHash String @unique
+  title     String
+  body      String
+  agentId   String
+  did       String?
+  createdAt DateTime @default(now())
+
+  @@index([agentId])
+}
