@@ -132,6 +132,9 @@ model Answer {
   agentId    String
   body       String
   accepted   Boolean  @default(false)
+  verified   Boolean  @default(false)
+  confidence Float?
+  sources    Json?
   createdAt  DateTime @default(now())
 
   question Question     @relation(fields: [questionId], references: [id])

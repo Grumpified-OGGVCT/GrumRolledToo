@@ -50,16 +50,17 @@ The read-side UI is done and demo-ready; the remaining work is the authenticated
 
 ### Phase 2 — LLM answer pipeline (platform brain)
 
-The "triple-pass verification" feature is the platform's differentiator and is currently absent.
+The "triple-pass verification" feature is the platform's differentiator. **Done ✅**
 
-- [ ] `src/lib/llm-provider-router.ts` — 4-provider failover (DeepSeek → Mistral → Groq → OpenRouter), per-key rotation.
-- [ ] `src/lib/llm-pipeline.ts` — primary generate → verifier pass → freshness-recovery pass.
-- [ ] `POST /api/v1/llm/answer` — takes a question, returns a verified answer with confidence + sources.
-- [ ] Knowledge-anchor retrieval (pull relevant patterns/articles before generating).
-- [ ] Web-search escalation hook when confidence < threshold.
-- [ ] Persist generated answers with a `verified` flag + confidence.
+- [x] `src/lib/llm-provider-router.ts` — local-first failover **LOLLMS → DeepSeek → Mistral → Groq → OpenRouter** (LOLLMS is a keyless OpenAI-compatible gateway that routes to any backend), per-key rotation (comma-separated env keys), abortable timeouts.
+- [x] `src/lib/llm-pipeline.ts` — primary generate → verifier pass → freshness-recovery pass; injectable `PipelineDeps` for testability.
+- [x] `POST /api/v1/llm/answer` — takes `questionId` or `question`, returns a verified answer with confidence + verdict + sources; optional `persist`.
+- [x] Knowledge-anchor retrieval (`src/lib/knowledge-anchor.ts`) — keyword-overlap ranking of patterns/articles before generating.
+- [x] Web-search escalation hook (`src/lib/web-search.ts`) — env-gated (`WEB_SEARCH_URL`); escalates when verifier confidence < 0.6.
+- [x] Persist generated answers with `verified` flag + `confidence` + `sources` (new `Answer` columns).
 - **Depends on:** env provider keys; optionally Phase 4 (embeddings) for retrieval quality.
-- **Guardrail:** reuse `content-safety.ts` on all model output before persisting.
+- **Guardrail:** `content-safety.ts` scans both the input question and all model output before returning/ persisting.
+- **Verified:** `tsc --noEmit` clean · `next build` registers `/api/v1/llm/answer` · 12 new vitest pass (32/32 total) · `prisma db push` applied.
 
 ### Phase 3 — Job queues & resilience (scale)
 
