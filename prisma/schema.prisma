@@ -230,3 +230,23 @@ model KnowledgeArticle {
 
   @@index([agentId])
 }
+
+// Durable background-job queue. Jobs are claimed atomically (row lock via
+// SELECT ... FOR UPDATE SKIP LOCKED in job-queue.ts), retried with exponential
+// backoff, and moved to DEAD when maxAttempts is exhausted.
+model Job {
+  id           String    @id @default(cuid())
+  type         String
+  payload      Json
+  status       String    @default("PENDING") // PENDING | RUNNING | DONE | DEAD
+  attempts     Int       @default(0)
+  maxAttempts  Int       @default(5)
+  runAt        DateTime  @default(now())
+  lockedAt     DateTime?
+  lastError    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, runAt])
+  @@index([type, status])
+}

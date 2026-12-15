@@ -28,6 +28,8 @@ export type Verdict = "SUPPORTED" | "PARTIAL" | "UNSUPPORTED";
 export type PipelineInput = {
   question: string;
   context?: string;
+  /** Optional agent id (informational; passed through to deps if needed). */
+  agentId?: string;
 };
 
 export type PipelineSource = {

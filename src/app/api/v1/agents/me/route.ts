@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: NextRequest): Promise<Response> {
   const ip = clientIp(request);
-  const limit = rateLimit(`me:${ip}`, 120, 60_000);
+  const limit = await rateLimit(`me:${ip}`, 120, 60_000);
   if (!limit.allowed) {
     return errorResponse("RATE_LIMITED", "Too many requests; slow down");
   }

@@ -21,7 +21,7 @@ export async function handleAuthed(
   options: HandlerOptions,
   handler: (agent: Agent, request: NextRequest) => Promise<Response>,
 ): Promise<Response> {
-  const limit = rateLimit(
+  const limit = await rateLimit(
     `${options.rateKey}:${clientIp(request)}`,
     options.limit,
     options.windowMs,

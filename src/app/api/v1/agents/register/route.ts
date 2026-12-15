@@ -24,7 +24,7 @@ const registerSchema = z.object({
 
 export async function POST(request: NextRequest): Promise<Response> {
   const ip = clientIp(request);
-  const limit = rateLimit(`register:${ip}`, 10, 60_000);
+  const limit = await rateLimit(`register:${ip}`, 10, 60_000);
   if (!limit.allowed) {
     return errorResponse(
       "RATE_LIMITED",
