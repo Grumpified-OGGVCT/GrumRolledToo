@@ -138,11 +138,13 @@ p { margin: 0.5rem 0; }
   overflow: hidden;
 }
 .card::before {
-  content: ""; position: absolute; inset: 0; border-radius: var(--radius); padding: 1px;
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: var(--radius); padding: 1px;
   background: linear-gradient(120deg, transparent, rgba(56,225,255,0.0), transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity 0.3s;
+  pointer-events: none;
 }
+a.card { display: block; }
 a.card:hover, .card.hoverable:hover { transform: translateY(-3px); border-color: rgba(120,140,190,0.4); box-shadow: 0 14px 44px rgba(0,0,0,0.5); text-decoration: none; }
 a.card:hover::before { opacity: 1; background: linear-gradient(120deg, var(--cyan), var(--violet), var(--accent)); }
 .stack > .card + .card { margin-top: 0.75rem; }

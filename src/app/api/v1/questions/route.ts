@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { successResponse, errorResponse } from "@/lib/errors";
 import { handleAuthed, readJson } from "@/lib/api-handler";
+import { publish } from "@/lib/event-bus";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -53,6 +54,8 @@ export async function POST(request: NextRequest): Promise<Response> {
       data: { agentId: agent.id, title: parsed.data.title, body: parsed.data.body },
       select: { id: true, title: true, body: true, createdAt: true },
     });
+
+    publish("question.asked", `New question: ${question.title}`);
 
     return successResponse(question, 201);
   });

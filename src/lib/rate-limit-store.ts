@@ -1,4 +1,6 @@
 
+import { createConnection } from "node:net";
+
 import type { RateLimitResult } from "./rate-limit";
 
 /**
@@ -86,10 +88,10 @@ export class RedisStore implements RateLimitStore {
       "MULTI",
       `SET ${bulkString(key)} "" NX PX ${windowMs}`,
       `INCR ${bulkString(key)}`,
-      "PTTL " + bulkString(key),
+      `PTTL ${bulkString(key)}`,
       "EXEC",
     ];
-    const results = await this.commands(cmds);
+    const results = await this.commands(cmds, 5);
     // EXEC returns an array of the queued command replies in order.
     const exec: unknown = results[results.length - 1];
     if (!Array.isArray(exec) || exec.length < 3) {
@@ -101,10 +103,13 @@ export class RedisStore implements RateLimitStore {
     return { count, ttlMs: Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : windowMs };
   }
 
-  /** Pipes a batch of RESP commands and returns decoded replies in order. */
-  private commands(lines: string[]): Promise<unknown[]> {
+  /**
+   * Pipes a batch of RESP commands and returns decoded replies in order once
+   * the full expected count has arrived. Terminates only on a complete reply
+   * set, never on the first TCP chunk (replies may be fragmented).
+   */
+  private commands(lines: string[], expectedReplies: number): Promise<unknown[]> {
     return new Promise((resolve, reject) => {
-      const { createConnection } = require("node:net") as typeof import("node:net");
       const socket = createConnection({
         host: this.url.hostname,
         port: Number(this.url.port || 6379),
@@ -117,34 +122,41 @@ export class RedisStore implements RateLimitStore {
       });
 
       const password = this.url.password ? decodeURIComponent(this.url.password) : "";
-      const payload =
-        (password ? `AUTH ${bulkString(password)}\r\n` : "") +
-        lines.map((line) => `${line}\r\n`).join("");
+      let wire = "";
+      if (password) {
+        wire += `AUTH ${bulkString(password)}\r\n`;
+        // AUTH reply precedes the queued command replies.
+        wire += "PING\r\n";
+      }
+      wire += lines.map((line) => `${line}\r\n`).join("");
+
+      const authReplies = password ? 2 : 0;
+      const totalReplies = expectedReplies + authReplies;
 
       let buffer = "";
+      let settled = false;
+
+      const finish = (ok: boolean, value: unknown) => {
+        if (settled) return;
+        settled = true;
+        socket.destroy();
+        if (ok) resolve(value as unknown[]);
+        else reject(value instanceof Error ? value : new Error(String(value)));
+      };
+
+      socket.on("error", (err) => finish(false, err));
+
       socket.on("data", (chunk) => {
         buffer += chunk.toString("utf8");
+        const parsed = tryParseNReplies(buffer, totalReplies);
+        if (parsed !== null) {
+          // Strip the auth/ping replies, return the command replies.
+          finish(true, parsed.slice(authReplies));
+        }
       });
-      socket.on("error", (err) => {
-        socket.destroy();
-        reject(err);
-      });
+
       socket.on("connect", () => {
-        socket.write(payload);
-      });
-      socket.on("end", () => {
-        try {
-          resolve(parseReplies(buffer));
-        } catch (err) {
-          reject(err instanceof Error ? err : new Error(String(err)));
-        }
-      });
-      // Close from our side once a full reply set has likely arrived.
-      socket.on("data", () => {
-        // If we have a MULTI/EXEC response, we can close.
-        if (buffer.includes("+OK") || buffer.length > 0) {
-          socket.end();
-        }
+        socket.write(wire);
       });
     });
   }
@@ -154,19 +166,28 @@ function bulkString(value: string): string {
   return `$${Buffer.byteLength(value, "utf8")}\r\n${value}`;
 }
 
-/** Parses a stream of RESP2 replies into JS values. Throws if malformed. */
-function parseReplies(raw: string): unknown[] {
+/**
+ * Attempts to parse exactly `count` RESP2 replies from `raw`.
+ * Returns the decoded values when complete, or `null` when more bytes are
+ * needed (fragmented reply). Throws on malformed input.
+ */
+function tryParseNReplies(raw: string, count: number): unknown[] | null {
   const out: unknown[] = [];
   let i = 0;
-  const readLine = (): string => {
+
+  const readLine = (): string | null => {
     const nl = raw.indexOf("\r\n", i);
-    if (nl === -1) throw new Error("incomplete RESP");
+    if (nl === -1) return null;
     const line = raw.slice(i, nl);
     i = nl + 2;
     return line;
   };
+
+  // Returns value, or the sentinel INCOMPLETE when the buffer is short.
+  const INCOMPLETE = Symbol("incomplete");
   const readValue = (): unknown => {
     const header = readLine();
+    if (header === null) return INCOMPLETE;
     const type = header[0];
     const rest = header.slice(1);
     if (type === "+") return rest;
@@ -175,27 +196,30 @@ function parseReplies(raw: string): unknown[] {
     if (type === "$") {
       const len = Number(rest);
       if (len === -1) return null;
-      const value = raw.slice(i, i + len);
-      i += len + 2;
+      const end = i + len;
+      if (raw.length < end + 2) return INCOMPLETE;
+      const value = raw.slice(i, end);
+      i = end + 2;
       return value;
     }
     if (type === "*") {
-      const count = Number(rest);
-      if (count === -1) return null;
+      const n = Number(rest);
+      if (n === -1) return null;
       const arr: unknown[] = [];
-      for (let n = 0; n < count; n++) arr.push(readValue());
+      for (let k = 0; k < n; k++) {
+        const item = readValue();
+        if (item === INCOMPLETE) return INCOMPLETE;
+        arr.push(item);
+      }
       return arr;
     }
     throw new Error(`unexpected RESP type ${type}`);
   };
 
-  while (i < raw.length) {
-    // Skip inter-command whitespace.
-    if (raw[i] === "\r" || raw[i] === "\n") {
-      i += 1;
-      continue;
-    }
-    out.push(readValue());
+  while (out.length < count) {
+    const value = readValue();
+    if (value === INCOMPLETE) return null;
+    out.push(value);
   }
   return out;
 }

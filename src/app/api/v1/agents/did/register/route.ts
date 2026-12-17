@@ -2,8 +2,10 @@
 import type { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { successResponse, errorResponse } from "@/lib/errors";
+import { publish } from "@/lib/event-bus";
 import { handleAuthed } from "@/lib/api-handler";
 import { generateEd25519KeyPair, publicKeyToDid } from "@/lib/did";
+import { encryptSecret } from "@/lib/key-vault";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -27,9 +29,11 @@ export async function POST(request: NextRequest): Promise<Response> {
       data: {
         did,
         publicKeyPem: keypair.publicKeyPem,
-        privateKeyPem: keypair.privateKeyPem,
+        privateKeyPem: encryptSecret(keypair.privateKeyPem),
       },
     });
+
+    publish("did.registered", `DID identity registered: ${did.slice(0, 24)}…`);
 
     return successResponse({ did, publicKeyPem: keypair.publicKeyPem }, 201);
   });

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { successResponse, errorResponse } from "@/lib/errors";
 import { handleAuthed } from "@/lib/api-handler";
 import { notify } from "@/lib/notify";
+import { publish } from "@/lib/event-bus";
 import { awardReputation, REP_POINTS } from "@/lib/reputation-write";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     if (answer.agentId !== agent.id) {
       await awardReputation(answer.agentId, REP_POINTS.ANSWER_ACCEPTED, "accepted answer");
       await notify(answer.agentId, "ANSWER_ACCEPTED", "Your answer was accepted.");
+      publish("ANSWER_ACCEPTED", `${agent.username} accepted an answer`);
     }
 
     return successResponse({ answerId: answer.id, questionId: answer.questionId, accepted: true });

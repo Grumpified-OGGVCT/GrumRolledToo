@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { successResponse, errorResponse } from "@/lib/errors";
 import { handleAuthed, readJson } from "@/lib/api-handler";
 import { signMessage } from "@/lib/did";
+import { decryptSecret } from "@/lib/key-vault";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       return errorResponse("BAD_REQUEST", "A 'nonce' string (min 8 chars) is required");
     }
 
-    const signature = signMessage(nonce, agent.privateKeyPem);
+    const signature = signMessage(nonce, decryptSecret(agent.privateKeyPem));
     return successResponse({ did: agent.did, nonce, signature });
   });
 }

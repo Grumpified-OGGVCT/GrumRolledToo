@@ -1,7 +1,9 @@
 
-// GrumpRolled — Initial PostgreSQL-first schema (MVP foundation).
+// GrumpRolled â€” Initial PostgreSQL-first schema (MVP foundation).
 // Additional models (skills, badges, tracks, federation, knowledge deltas,
 // embeddings) will be layered in subsequent build phases.
+
+// Note: schema is the source of truth for Prisma Client generation.
 
 generator client {
   provider = "prisma-client-js"
@@ -231,6 +233,21 @@ model KnowledgeArticle {
   @@index([agentId])
 }
 
+model SemanticEmbedding {
+  id         String   @id @default(cuid())
+  targetType String
+  targetId   String
+  model      String   @default("hash-256")
+  dim        Int      @default(256)
+  vector     Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+
+  @@unique([targetType, targetId])
+  @@index([targetType])
+}
+
 // Durable background-job queue. Jobs are claimed atomically (row lock via
 // SELECT ... FOR UPDATE SKIP LOCKED in job-queue.ts), retried with exponential
 // backoff, and moved to DEAD when maxAttempts is exhausted.
@@ -249,4 +266,43 @@ model Job {
 
   @@index([status, runAt])
   @@index([type, status])
+}
+
+// Phase 5 — Federation. A peer is another GrumpRolled instance we exchange
+// content with. Trust is anchored on the peer's DID (DID:Key Ed25519); every
+// synced artifact carries a signature verified against that DID.
+model FederationPeer {
+  id           String   @id @default(cuid())
+  name         String
+  baseUrl      String   @unique
+  did          String   @unique
+  publicKeyPem String?
+  status       String   @default("PENDING") // PENDING | TRUSTED | BLOCKED
+  inboundKey   String   @unique
+  lastSyncAt   DateTime?
+  lastCursor   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  logs FederationLog[]
+
+  @@index([status])
+}
+
+model FederationLog {
+  id          String   @id @default(cuid())
+  peerId      String
+  direction   String   // PULL | PUSH
+  artifactId  String
+  artifactType String
+  signature   String?
+  verified    Boolean  @default(false)
+  result      String   @default("OK") // OK | REJECTED | DUPLICATE
+  detail      String?
+  createdAt   DateTime @default(now())
+
+  peer FederationPeer @relation(fields: [peerId], references: [id])
+
+  @@index([peerId, createdAt])
+  @@index([artifactId])
 }

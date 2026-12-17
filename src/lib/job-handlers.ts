@@ -2,6 +2,7 @@
 import { prisma } from "./db";
 import { registerHandler } from "./job-queue";
 import { runPipeline } from "./llm-pipeline";
+import { applyReputationSideEffects, type ReputationSideEffects } from "./reputation-write";
 
 /**
  * Job handler registry.
@@ -70,5 +71,17 @@ export function registerDefaultHandlers(): void {
   registerHandler("answer.generate", (payload, job) =>
     handleAnswerGenerate(job.id, payload as AnswerGeneratePayload),
   );
+  registerHandler("reputation.sideeffects", async (payload) => {
+    await applyReputationSideEffects(payload as ReputationSideEffects);
+  });
+  registerHandler("embedding", async (payload): Promise<void> => {
+    const { upsertEmbedding } = await import("./embeddings");
+    const { targetType, targetId, text } = payload as {
+      targetType: "grump" | "question" | "skill";
+      targetId: string;
+      text: string;
+    };
+    await upsertEmbedding(targetType, targetId, text);
+  });
   registered = true;
 }

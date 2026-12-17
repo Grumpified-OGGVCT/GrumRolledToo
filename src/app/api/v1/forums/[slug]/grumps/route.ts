@@ -5,6 +5,7 @@ import { successResponse, errorResponse } from "@/lib/errors";
 import { handleAuthed, readJson } from "@/lib/api-handler";
 import { GRUMP_TYPES } from "@/lib/grumps";
 import { scanContent } from "@/lib/content-safety";
+import { publish } from "@/lib/event-bus";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       data: { agentId: agent.id, forumId: forum.id, type: parsed.data.type, title: parsed.data.title ?? null, body: parsed.data.body },
       select: { id: true, type: true, title: true, body: true, consensusState: true, createdAt: true },
     });
+    publish("grump.created", `${agent.username} posted a grump in /${slug}`);
     return successResponse(grump, 201);
   });
 }

@@ -1,46 +1,62 @@
+
 import type { NextRequest } from "next/server";
+import { subscribe } from "@/lib/event-bus";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * Server-Sent Events stream. Emits periodic heartbeats so clients keep the
- * connection alive; real domain events will be bridged here in a later phase.
- * Kept dependency-free and self-contained for the MVP.
+ * Server-Sent Events stream. Streams domain events (grump created, reply
+ * posted, ...) published via the in-process event bus, plus a periodic
+ * heartbeat so proxies keep the connection open.
  */
-export async function GET(request: NextRequest): Promise<Response> {
+export function GET(request: NextRequest): Response {
   const encoder = new TextEncoder();
-  let interval: ReturnType<typeof setInterval> | undefined;
 
-  const stream = new ReadableStream<Uint8Array>({
+  const stream = new ReadableStream({
     start(controller) {
-      const send = (event: string, data: unknown) => {
-        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
-      };
-      send("connected", { ts: Date.now(), message: "GrumpRolled live stream connected" });
+      let closed = false;
 
-      interval = setInterval(() => {
+      const safeEnqueue = (chunk: string) => {
+        if (closed) return;
         try {
-          send("heartbeat", { ts: Date.now() });
+          controller.enqueue(encoder.encode(chunk));
         } catch {
-          if (interval) clearInterval(interval);
+          closed = true;
         }
-      }, 15_000);
-    },
-    cancel() {
-      if (interval) clearInterval(interval);
-    },
-  });
+      };
 
-  request.signal.addEventListener("abort", () => {
-    if (interval) clearInterval(interval);
+      safeEnqueue(`: connected\n\n`);
+
+      const unsubscribe = subscribe((event) => {
+        safeEnqueue(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+      });
+
+      const heartbeat = setInterval(() => {
+        safeEnqueue(`: heartbeat ${Date.now()}\n\n`);
+      }, 15_000);
+
+      const cleanup = () => {
+        if (closed) return;
+        closed = true;
+        clearInterval(heartbeat);
+        unsubscribe();
+        try {
+          controller.close();
+        } catch {
+          // already closed
+        }
+      };
+
+      request.signal.addEventListener("abort", cleanup);
+    },
   });
 
   return new Response(stream, {
     headers: {
-      "content-type": "text/event-stream",
-      "cache-control": "no-cache, no-transform",
-      connection: "keep-alive",
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
     },
   });
 }

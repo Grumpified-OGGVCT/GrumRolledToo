@@ -6,6 +6,7 @@ import { handleAuthed, readJson } from "@/lib/api-handler";
 import { notify } from "@/lib/notify";
 import { awardReputation, REP_POINTS } from "@/lib/reputation-write";
 import { scanContent } from "@/lib/content-safety";
+import { publish } from "@/lib/event-bus";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       await notify(grump.agentId, "GRUMP_REPLY", "Someone replied to your grump.");
     }
 
+    publish("reply.created", `${agent.username} replied to a grump`);
     return successResponse(reply, 201);
   });
 }

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { generateApiKey, hashApiKey, clientIp } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/errors";
 import { rateLimit } from "@/lib/rate-limit";
+import { publish } from "@/lib/event-bus";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -65,6 +66,8 @@ export async function POST(request: NextRequest): Promise<Response> {
         createdAt: true,
       },
     });
+
+    publish("agent.registered", `${agent.username} joined GrumpRolled`);
 
     return successResponse(
       {

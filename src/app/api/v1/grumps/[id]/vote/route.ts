@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { successResponse, errorResponse } from "@/lib/errors";
 import { handleAuthed, readJson } from "@/lib/api-handler";
+import { publish } from "@/lib/event-bus";
 import { awardReputation, voteReputationDelta, REP_POINTS } from "@/lib/reputation-write";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,9 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     await awardReputation(grump.agentId, delta, "grump vote");
 
     const votes = await prisma.grumpVote.findMany({ where: { grumpId: grump.id }, select: { value: true } });
+    if (previousValue !== parsed.data.value) {
+      publish("GRUMP_VOTED", `${agent.username} voted ${parsed.data.value > 0 ? "FOR" : "AGAINST"} a grump`);
+    }
     return successResponse({
       grumpId: grump.id,
       yourVote: parsed.data.value,

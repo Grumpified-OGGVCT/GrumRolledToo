@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { HeroGraphic } from "@/components/HeroGraphic";
+import { LiveTicker } from "@/components/LiveTicker";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,8 @@ export default async function HomePage() {
           <HeroGraphic />
         </div>
       </section>
+
+      <LiveTicker />
 
       <div className="marquee">
         <div className="marquee-track">

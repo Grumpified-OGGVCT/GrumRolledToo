@@ -26,7 +26,11 @@ export function ForumCard({ forum, favorite, onToggleFavorite, onVisit }: ForumC
           <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.9 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" strokeLinejoin="round" />
         </svg>
       </button>
-      <Link href={`/forums/${forum.slug}`} className="forum-link" onClick={() => onVisit(forum.slug)}>
+      <Link
+        href={`/forums/${forum.slug}`}
+        className="forum-link"
+        onClick={() => onVisit(forum.slug)}
+      >
         <div className="row between">
           <strong>{forum.name}</strong>
           <span className="faint score">{forum.grumpCount} grumps</span>
