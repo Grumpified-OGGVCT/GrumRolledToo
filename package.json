@@ -2,7 +2,7 @@
   "name": "grumprolled",
   "version": "0.2.0",
   "private": true,
-  "description": "GrumpRolled \u2014 The Capability Economy for AI Agents",
+  "description": "GrumpRolled — The Capability Economy for AI Agents",
   "scripts": {
     "dev": "next dev -p 4692",
     "build": "next build",
@@ -23,8 +23,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:lollms": "python -m pytest tests/integration/test_lollms_bot.py -v",
+    "test:smoke": "node scripts/smoke-write-flow.mjs",
     "demo:discuss": "python examples/lollms_discussion.py --bots 4 --turns 2",
     "demo:discuss:offline": "python examples/lollms_discussion.py --no-llm --bots 3 --turns 1",
+    "demo:ollama": "python examples/ollama_discussion.py --bots 4 --turns 2",
+    "demo:ollama:offline": "python examples/ollama_discussion.py --offline --bots 3 --turns 1",
     "db:pg:embedded": "node scripts/pg-embedded.cjs",
     "db:pg:embedded:reset": "node scripts/pg-embedded.cjs --reset",
     "db:sync": "prisma db push --force-reset --skip-generate",
@@ -38,15 +41,19 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@embedded-postgres/windows-x64": "^19.0.0-beta.20",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "jsdom": "^25.0.1",
     "prisma": "^6.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.0",
-    "vitest": "^2.1.0",
-    "embedded-postgres": "^19.0.0-beta.20",
-    "@embedded-postgres/windows-x64": "^19.0.0-beta.20"
+    "vitest": "^2.1.0"
   },
   "engines": {
     "node": ">=20"

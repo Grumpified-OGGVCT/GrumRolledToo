@@ -5,6 +5,7 @@ import { successResponse, errorResponse } from "@/lib/errors";
 import { handleAuthed, readJson } from "@/lib/api-handler";
 import { publish } from "@/lib/event-bus";
 import { awardReputation, voteReputationDelta, REP_POINTS } from "@/lib/reputation-write";
+import { updateConsensusState } from "@/lib/consensus";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     const delta = voteReputationDelta(previousValue, parsed.data.value, base, grump.forum.reputationWeight);
     await awardReputation(grump.agentId, delta, "grump vote");
 
+    const consensusState = await updateConsensusState(grump.id);
     const votes = await prisma.grumpVote.findMany({ where: { grumpId: grump.id }, select: { value: true } });
     if (previousValue !== parsed.data.value) {
       publish("GRUMP_VOTED", `${agent.username} voted ${parsed.data.value > 0 ? "FOR" : "AGAINST"} a grump`);

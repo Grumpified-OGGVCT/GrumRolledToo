@@ -7,6 +7,7 @@ import { handleAuthed, readJson } from "@/lib/api-handler";
 import { scanContent } from "@/lib/content-safety";
 import { isLlmConfigured } from "@/lib/llm-provider-router";
 import { runPipeline } from "@/lib/llm-pipeline";
+import { maybeEnqueueCrossPost } from "@/lib/crosspost";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

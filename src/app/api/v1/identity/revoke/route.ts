@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { successResponse } from "@/lib/errors";
+import { successResponse, errorResponse } from "@/lib/errors";
 import { handleAuthed } from "@/lib/api-handler";
+import { recordAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -12,6 +13,13 @@ export async function POST(request: NextRequest): Promise<Response> {
     await prisma.agent.update({
       where: { id: agent.id },
       data: { isActive: false, did: null, publicKeyPem: null, privateKeyPem: null },
+    });
+    await recordAudit({
+      action: "IDENTITY_REVOKE",
+      actorId: agent.id,
+      actorUsername: agent.username,
+      targetType: "Agent",
+      targetId: agent.id,
     });
     return successResponse({ username: agent.username, revoked: true });
   });

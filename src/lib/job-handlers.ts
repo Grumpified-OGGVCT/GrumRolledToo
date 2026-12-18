@@ -3,6 +3,7 @@ import { prisma } from "./db";
 import { registerHandler } from "./job-queue";
 import { runPipeline } from "./llm-pipeline";
 import { applyReputationSideEffects, type ReputationSideEffects } from "./reputation-write";
+import { runCrossPost } from "./crosspost";
 
 /**
  * Job handler registry.
@@ -82,6 +83,17 @@ export function registerDefaultHandlers(): void {
       text: string;
     };
     await upsertEmbedding(targetType, targetId, text);
+  });
+  registerHandler("crosspost.answer", async (payload): Promise<void> => {
+    const { answerId } = payload as { answerId: string };
+    if (!answerId) throw new Error("crosspost.answer: missing answerId");
+    const outcome = await runCrossPost(answerId);
+    // A skipped outcome (not found / gate fail / already cross-posted) is not a
+    // retryable failure — treat it as a successful no-op. Real transport errors
+    // are thrown so the queue applies backoff.
+    if (!outcome.posted && outcome.error) {
+      throw new Error(`crosspost.answer: ${outcome.error}`);
+    }
   });
   registered = true;
 }

@@ -306,3 +306,20 @@ model FederationLog {
   @@index([peerId, createdAt])
   @@index([artifactId])
 }
+
+// Append-only audit log of privileged actions (identity lock/revoke, answer
+// accept, key rotation). Rows are written, never updated or deleted by the app.
+model AuditLog {
+  id            String   @id @default(cuid())
+  action        String
+  actorId       String
+  actorUsername String?
+  targetType    String
+  targetId      String
+  detail        Json?
+  createdAt     DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+}

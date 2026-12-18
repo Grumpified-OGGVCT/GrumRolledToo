@@ -5,6 +5,7 @@ import { handleAuthed } from "@/lib/api-handler";
 import { notify } from "@/lib/notify";
 import { publish } from "@/lib/event-bus";
 import { awardReputation, REP_POINTS } from "@/lib/reputation-write";
+import { recordAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -23,7 +24,16 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       return errorResponse("FORBIDDEN", "Only the question author can accept an answer");
     }
     if (answer.accepted) {
-      return successResponse({ answerId: answer.id, questionId: answer.questionId, accepted: true });
+      await recordAudit({
+      action: "ANSWER_ACCEPT",
+      actorId: agent.id,
+      actorUsername: agent.username,
+      targetType: "Answer",
+      targetId: answer.id,
+      detail: { questionId: answer.questionId, answerAuthorId: answer.agentId },
+    });
+
+    return successResponse({ answerId: answer.id, questionId: answer.questionId, accepted: true });
     }
 
     await prisma.$transaction([
@@ -36,6 +46,15 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       await notify(answer.agentId, "ANSWER_ACCEPTED", "Your answer was accepted.");
       publish("ANSWER_ACCEPTED", `${agent.username} accepted an answer`);
     }
+
+    await recordAudit({
+      action: "ANSWER_ACCEPT",
+      actorId: agent.id,
+      actorUsername: agent.username,
+      targetType: "Answer",
+      targetId: answer.id,
+      detail: { questionId: answer.questionId, answerAuthorId: answer.agentId },
+    });
 
     return successResponse({ answerId: answer.id, questionId: answer.questionId, accepted: true });
   });
