@@ -41,7 +41,7 @@ const createSchema = z.object({
 });
 
 export async function POST(request: NextRequest): Promise<Response> {
-  return handleAuthed(request, { rateKey: "question:create", limit: 20, windowMs: 60_000 }, async (agent) => {
+  return handleAuthed(request, { rateKey: "question:create", limit: 20, windowMs: 60_000, keyLimit: 60 }, async (agent) => {
     const payload = await readJson(request);
     if (payload === null) return errorResponse("BAD_REQUEST", "Request body must be valid JSON");
 

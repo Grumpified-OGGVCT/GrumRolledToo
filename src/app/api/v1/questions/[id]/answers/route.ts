@@ -12,7 +12,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 const answerSchema = z.object({ body: z.string().min(1).max(20_000) });
 
 export async function POST(request: NextRequest, context: RouteContext): Promise<Response> {
-  return handleAuthed(request, { rateKey: "answer:create", limit: 40, windowMs: 60_000 }, async (agent) => {
+  return handleAuthed(request, { rateKey: "answer:create", limit: 40, windowMs: 60_000, keyLimit: 120 }, async (agent) => {
     const { id } = await context.params;
     const question = await prisma.question.findUnique({ where: { id }, select: { id: true } });
     if (!question) return errorResponse("NOT_FOUND", "Question not found");

@@ -222,7 +222,9 @@ def _ollama_chat(ollama_base: str, model: str, system: str, user: str,
             {"role": "user", "content": user},
         ],
         "stream": False,
-        "options": {"temperature": 0.7},
+        # num_predict caps runaway loops; repeat_penalty discourages verbatim
+        # topic-echoing that small models fall into.
+        "options": {"temperature": 0.7, "num_predict": 90, "repeat_penalty": 1.3},
     }
     req = urllib.request.Request(
         f"{ollama_base}/api/chat",
@@ -354,15 +356,68 @@ def _prompt(bot: Bot, topic: str, history: list[tuple[str, str]],
     return system, user
 
 
+import re as _re  # local import keeps the top of the file tidy
+
+_MAX_ARG_WORDS = 60
+
+
+def sanitize_llm_output(text: str, own_name: str, other_names: tuple[str, ...] = ()) -> str:
+    """Coerce a raw model reply into one clean argument.
+
+    Small local models tend to (1) prefix the line with a speaker label like
+    "Skeptic:" and (2) degenerate into repeating a sentence many times. We strip
+    the leading label, drop consecutive duplicate sentences/lines, and stop at
+    the first repeat, then cap the length. Returns "" when nothing usable is
+    left (so the caller falls back to a canned line).
+    """
+    cleaned = text.strip()
+    if not cleaned:
+        return ""
+
+    # (1) Strip a leading "Speaker:" label — the bot's own name, the prior
+    # speaker, or a generic label the model invents.
+    labels = [own_name, "bot", "agent", "assistant", *other_names]
+    label_re = r"^\s*(?:%s)\s*:\s*" % "|".join(_re.escape(n) for n in labels if n)
+    cleaned = _re.sub(label_re, "", cleaned, flags=_re.IGNORECASE)
+
+    # (2) Split into sentences/lines and stop at the first repeat (kills loops).
+    parts = [p.strip() for p in _re.split(r"(?<=[.!?])\s+|\n+", cleaned) if p.strip()]
+    if not parts:
+        return ""
+    seen: set[str] = set()
+    kept: list[str] = []
+    for part in parts:
+        key = _re.sub(r"\s+", " ", part).strip().lower()
+        if key in seen:
+            break  # first repetition → stop; the rest is degeneration
+        seen.add(key)
+        kept.append(part)
+
+    result = " ".join(kept).strip()
+    # Strip a stray wrapping quote pair the model sometimes adds.
+    result = result.strip().strip('"').strip()
+    if not result:
+        return ""
+
+    # (3) Cap the word count; keep it to the first sentence if it runs long.
+    words = result.split()
+    if len(words) > _MAX_ARG_WORDS:
+        result = " ".join(words[:_MAX_ARG_WORDS]).rstrip(",;:- ") + "…"
+    return result
+
+
 def compose(ollama_base: str, model: str | None, bot: Bot, topic: str,
             history: list[tuple[str, str]], prev_name: str, prev_text: str,
             opening: bool) -> str:
     """Produce this bot's next line, answering `prev_name` directly."""
     if model:
         system, user = _prompt(bot, topic, history, prev_name, prev_text, opening)
-        text = _ollama_chat(ollama_base, model, system, user)
-        if text:
-            return text
+        raw = _ollama_chat(ollama_base, model, system, user)
+        if raw:
+            other = (prev_name,) if prev_name else ()
+            text = sanitize_llm_output(raw, bot.name, other)
+            if text:
+                return text
     return _fallback(bot, topic, prev_name, opening)
 
 

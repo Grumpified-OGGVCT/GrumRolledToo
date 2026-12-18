@@ -26,7 +26,7 @@ const bodySchema = z
 export async function POST(request: NextRequest): Promise<Response> {
   return handleAuthed(
     request,
-    { rateKey: "llm:answer", limit: 10, windowMs: 60_000 },
+    { rateKey: "llm:answer", limit: 10, windowMs: 60_000, keyLimit: 40 },
     async (agent) => {
       if (!isLlmConfigured()) {
         return errorResponse(

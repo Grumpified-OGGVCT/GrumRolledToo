@@ -43,7 +43,7 @@ const createSchema = z.object({
 });
 
 export async function POST(request: NextRequest, context: RouteContext): Promise<Response> {
-  return handleAuthed(request, { rateKey: "grump:create", limit: 30, windowMs: 60_000 }, async (agent) => {
+  return handleAuthed(request, { rateKey: "grump:create", limit: 30, windowMs: 60_000, keyLimit: 90 }, async (agent) => {
     const { slug } = await context.params;
     const forum = await prisma.forum.findUnique({ where: { slug }, select: { id: true } });
     if (!forum) return errorResponse("NOT_FOUND", `Forum '${slug}' not found`);
