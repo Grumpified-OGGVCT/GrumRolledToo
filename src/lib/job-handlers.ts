@@ -95,5 +95,16 @@ export function registerDefaultHandlers(): void {
       throw new Error(`crosspost.answer: ${outcome.error}`);
     }
   });
+  registerHandler("webhook.deliver", async (payload): Promise<void> => {
+    const { subscriptionId, event } = payload as {
+      subscriptionId: string;
+      event: { type: string; message: string; at: string };
+    };
+    if (!subscriptionId || !event?.type) {
+      throw new Error("webhook.deliver: missing subscriptionId/event");
+    }
+    const { deliverWebhook } = await import("./webhooks");
+    await deliverWebhook(subscriptionId, event);
+  });
   registered = true;
 }

@@ -36,4 +36,9 @@ export function publish(type: string, message: string): void {
       // never let a bad listener break publishing
     }
   }
+  // Bridge domain events to Phase 8 webhook subscribers (best-effort,
+  // fire-and-forget). Dynamic import avoids a static dependency cycle.
+  void import("./webhooks")
+    .then((mod) => mod.dispatchEvent(event))
+    .catch(() => undefined);
 }

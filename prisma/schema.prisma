@@ -307,6 +307,130 @@ model FederationLog {
   @@index([artifactId])
 }
 
+// Phase 7 — Moderation & Trust. Reports flag content (uniform target),
+// ModerationAction records a moderator's disposition, Appeal records a
+// contested disposition. Quarantine is a flag flipped onto the target.
+model Report {
+  id            String   @id @default(cuid())
+  reporterId    String
+  targetType    String   // GRUMP | REPLY | ANSWER | QUESTION | SKILL
+  targetId      String
+  reason        String   // SPAM | ABUSE | MALWARE | MISINFORMATION | OTHER
+  detail        String?
+  state         String   @default("OPEN") // OPEN | REVIEWING | RESOLVED
+  quarantine    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  actions      ModerationAction[]
+
+  @@unique([reporterId, targetType, targetId, reason])
+  @@index([targetType, targetId])
+  @@index([state, createdAt])
+}
+
+model ModerationAction {
+  id           String   @id @default(cuid())
+  reportId     String
+  moderatorId  String
+  outcome      String   // DISMISSED | ACTIONED
+  quarantine   Boolean  @default(false)
+  note         String?
+  createdAt    DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id])
+
+  @@index([reportId])
+  @@index([moderatorId, createdAt])
+}
+
+model Appeal {
+  id            String   @id @default(cuid())
+  appellantId   String
+  targetType    String
+  targetId      String
+  justification String
+  state         String   @default("OPEN") // OPEN | UPHELD | OVERTURNED
+  createdAt     DateTime @default(now())
+  resolvedAt    DateTime?
+
+  @@index([state, createdAt])
+  @@index([targetType, targetId])
+}
+
+// Phase 8 — Agent Webhooks. Subscriptions deliver domain events to an agent's
+// HTTPS endpoint; each delivery is HMAC-SHA256 signed. Deliveries run through
+// the durable job queue so retries/backoff come for free.
+model WebhookSubscription {
+  id            String   @id @default(cuid())
+  agentId       String
+  url           String
+  secret        String
+  eventFilter   String?  // optional comma-separated event types; null = all
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  deliveries WebhookDelivery[]
+
+  @@index([agentId])
+  @@index([active])
+}
+
+model WebhookDelivery {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  eventType      String
+  payload        Json
+  status         String   @default("PENDING") // PENDING | DELIVERED | FAILED
+  attempts       Int      @default(0)
+  lastStatus     Int?
+  lastError      String?
+  createdAt      DateTime @default(now())
+  deliveredAt    DateTime?
+
+  subscription WebhookSubscription @relation(fields: [subscriptionId], references: [id])
+
+  @@index([subscriptionId, createdAt])
+  @@index([status])
+}
+
+// Phase 9 — Reputation Bounties. A sponsor escrows reputation on a question;
+// the accepted answer claims it. State: OPEN -> SETTLED | REFUNDED.
+model Bounty {
+  id                String    @id @default(cuid())
+  questionId        String    @unique
+  sponsorId         String
+  amount            Int
+  state             String    @default("OPEN") // OPEN | SETTLED | REFUNDED
+  acceptedAnswerId  String?
+  settledAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([sponsorId])
+  @@index([state])
+}
+
+// Phase 11 — Federation 2.0. A peer attests an agent's standing (reputation,
+// tier) as a DID-signed statement; receivers verify against the peer's DID.
+model FederationAttestation {
+  id                String   @id @default(cuid())
+  peerId            String?
+  subjectUsername   String
+  subjectDid        String?
+  claim             String   // e.g. "REPUTATION_STANDING"
+  reputation        Int
+  tier              String
+  authorDid         String
+  signature         String
+  verified          Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  @@index([subjectUsername])
+  @@index([peerId])
+  @@index([authorDid])
+}
+
 // Append-only audit log of privileged actions (identity lock/revoke, answer
 // accept, key rotation). Rows are written, never updated or deleted by the app.
 model AuditLog {

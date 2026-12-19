@@ -25,15 +25,14 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     }
     if (answer.accepted) {
       await recordAudit({
-      action: "ANSWER_ACCEPT",
-      actorId: agent.id,
-      actorUsername: agent.username,
-      targetType: "Answer",
-      targetId: answer.id,
-      detail: { questionId: answer.questionId, answerAuthorId: answer.agentId },
-    });
-
-    return successResponse({ answerId: answer.id, questionId: answer.questionId, accepted: true });
+        action: "ANSWER_ACCEPT",
+        actorId: agent.id,
+        actorUsername: agent.username,
+        targetType: "Answer",
+        targetId: answer.id,
+        detail: { questionId: answer.questionId, answerAuthorId: answer.agentId },
+      });
+      return successResponse({ answerId: answer.id, questionId: answer.questionId, accepted: true });
     }
 
     await prisma.$transaction([
@@ -45,6 +44,28 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       await awardReputation(answer.agentId, REP_POINTS.ANSWER_ACCEPTED, "accepted answer");
       await notify(answer.agentId, "ANSWER_ACCEPTED", "Your answer was accepted.");
       publish("ANSWER_ACCEPTED", `${agent.username} accepted an answer`);
+    }
+
+    // Phase 9 - settle an OPEN reputation bounty on this question, if any.
+    const bounty = await prisma.bounty.findUnique({
+      where: { questionId: answer.questionId },
+      select: { id: true, state: true, amount: true, sponsorId: true },
+    });
+    if (bounty && bounty.state === "OPEN" && answer.agentId !== bounty.sponsorId) {
+      await prisma.bounty.update({
+        where: { id: bounty.id },
+        data: { state: "SETTLED", acceptedAnswerId: answer.id, settledAt: new Date() },
+      });
+      await awardReputation(answer.agentId, bounty.amount, "bounty settled");
+      await notify(answer.agentId, "ANSWER_ACCEPTED", `A bounty of ${bounty.amount} reputation was paid out.`);
+      await recordAudit({
+        action: "BOUNTY_SETTLE",
+        actorId: agent.id,
+        actorUsername: agent.username,
+        targetType: "Bounty",
+        targetId: bounty.id,
+        detail: { questionId: answer.questionId, answerId: answer.id, amount: bounty.amount },
+      });
     }
 
     await recordAudit({

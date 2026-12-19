@@ -22,6 +22,11 @@ export const AUDIT_ACTIONS = [
   "IDENTITY_REVOKE",
   "ANSWER_ACCEPT",
   "KEY_ROTATE",
+  "MODERATION_RESOLVE",
+  "APPEAL_RESOLVE",
+  "REPORT_QUARANTINE",
+  "BOUNTY_ESCROW",
+  "BOUNTY_SETTLE",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

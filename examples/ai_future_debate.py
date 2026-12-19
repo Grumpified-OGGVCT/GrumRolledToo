@@ -406,33 +406,6 @@ def _overlaps(candidate: str, prior: str) -> bool:
         return False
     return len(a & b) / max(1, len(a)) > 0.7
 
-def _compose_offline(persona: Persona, transcript: list[tuple[str, str]], idx: int) -> str:
-    """Produce a stateful, intent-driven offline turn.
-
-    Unlike a stance-keyed canned bank, this composer gives every persona a
-    *goal* in the debate, tracks what it has already claimed (so it never
-    repeats itself), reacts to WHO said WHAT, and lets the exchange escalate
-    through phases (open -> challenge -> build -> converge) as it progresses.
-    """
-    if not transcript:
-        # Opener plants a position the others can push against.
-        return persona.offline_lines[0]
-
-    last_speaker, last_text = transcript[-1]
-    last_stance = _stance_of(last_speaker)
-
-    # --- Debate phase drives the *intent* of this turn -----------------------
-    phase = _debate_phase(len(transcript))
-
-    # --- Pick the intent for this persona against the last speaker -----------
-    intent = _intent_for(persona.stance, last_stance, phase)
-
-    # --- Compose: name the target, quote their claim, deliver the intent -----
-    lead = _lead_in(last_speaker, intent, idx)
-    body = _intent_body(intent, persona, last_text, phase)
-    return f"{lead} {body}"
-
-
 def generate_reply(
     client: Any,
     persona: Persona,
