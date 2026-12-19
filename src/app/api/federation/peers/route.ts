@@ -50,13 +50,28 @@ export async function POST(request: NextRequest): Promise<Response> {
       return errorResponse("BAD_REQUEST", "name, baseUrl and did are required");
     }
 
+    const existing = await prisma.federationPeer.findUnique({
+      where: { baseUrl },
+      select: { id: true, name: true, baseUrl: true, did: true, status: true },
+    });
+
+    // Never allow an arbitrary agent to re-point an existing peer at a new DID
+    // (that would hijack its trusted identity) or to read back its inboundKey.
+    if (existing) {
+      if (existing.did !== did) {
+        return errorResponse(
+          "CONFLICT",
+          "A peer with this baseUrl exists with a different DID",
+        );
+      }
+      return successResponse({ peer: existing }, 200);
+    }
+
     // inboundKey authenticates inbound deliveries from this peer to us.
     const inboundKey = randomUUID().replace(/-/g, "");
 
-    const peer = await prisma.federationPeer.upsert({
-      where: { baseUrl },
-      create: { name, baseUrl, did, inboundKey, status: "PENDING" },
-      update: { name, did },
+    const peer = await prisma.federationPeer.create({
+      data: { name, baseUrl, did, inboundKey, status: "PENDING" },
       select: { id: true, name: true, baseUrl: true, did: true, status: true },
     });
 

@@ -7,7 +7,7 @@ import { handleAuthed, readJson } from "@/lib/api-handler";
 import {
   generateWebhookSecret,
   sealWebhookSecret,
-  isAllowedWebhookUrl,
+  isAllowedWebhookDestination,
 } from "@/lib/webhooks";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +25,11 @@ export async function POST(request: NextRequest): Promise<Response> {
     const parsed = subscribeSchema.safeParse(payload);
     if (!parsed.success) return errorResponse("BAD_REQUEST", "Validation failed", parsed.error.flatten());
 
-    if (!isAllowedWebhookUrl(parsed.data.url)) {
-      return errorResponse("BAD_REQUEST", "url must be an http(s) URL");
+    if (!(await isAllowedWebhookDestination(parsed.data.url))) {
+      return errorResponse(
+        "BAD_REQUEST",
+        "url must be a public http(s) URL (private/loopback addresses are not allowed)",
+      );
     }
 
     const secret = generateWebhookSecret();

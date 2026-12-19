@@ -9,6 +9,8 @@
  */
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { prisma } from "./db";
 import { enqueue } from "./job-queue";
 import { encryptSecret, decryptSecret } from "./key-vault";
@@ -51,6 +53,61 @@ export function isAllowedWebhookUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
     return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/** True when an IPv4/IPv6 literal points at a loopback/private/link-local/metadata range. */
+export function isBlockedIp(ip: string): boolean {
+  const family = isIP(ip);
+  if (family === 4) {
+    const parts = ip.split(".").map((n) => Number(n));
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true; // link-local incl. cloud metadata
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+    return false;
+  }
+  if (family === 6) {
+    const lower = ip.toLowerCase();
+    if (lower === "::1" || lower === "::") return true;
+    if (lower.startsWith("fc") || lower.startsWith("fd")) return true; // unique-local
+    if (lower.startsWith("fe80")) return true; // link-local
+    if (lower.startsWith("::ffff:")) return isBlockedIp(lower.slice(7));
+    return false;
+  }
+  return true; // not a valid IP literal → treat as blocked
+}
+
+/**
+ * Outbound webhook SSRF guard: allow only http(s) URLs whose host does NOT
+ * resolve to a private/loopback/link-local/metadata address. Resolves the
+ * hostname (including any DNS-rebinding name) and rejects if ANY bound address
+ * is blocked.
+ */
+export async function isAllowedWebhookDestination(url: string): Promise<boolean> {
+  if (!isAllowedWebhookUrl(url)) return false;
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return false;
+  }
+  // Strip IPv6 brackets when present ("[::1]").
+  if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    return false;
+  }
+
+  if (isIP(host)) return !isBlockedIp(host);
+
+  try {
+    const records = await lookup(host, { all: true, verbatim: true });
+    if (records.length === 0) return false;
+    return records.every((r) => !isBlockedIp(r.address));
   } catch {
     return false;
   }
@@ -106,6 +163,11 @@ export async function deliverWebhook(subscriptionId: string, event: WebhookEvent
   const secret = decryptSecret(sub.secret);
   const signature = signWebhookPayload(secret, body);
 
+  // Re-check the destination at delivery time to defeat DNS rebinding.
+  if (!(await isAllowedWebhookDestination(sub.url))) {
+    throw new Error("webhook.deliver: destination address is not allowed");
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
@@ -116,6 +178,9 @@ export async function deliverWebhook(subscriptionId: string, event: WebhookEvent
         [WEBHOOK_SIGNATURE_HEADER]: signature,
       },
       body,
+      // Never follow redirects: a 30x to a private address would bypass the
+      // destination guard applied above.
+      redirect: "manual",
       signal: controller.signal,
     });
     await prisma.webhookDelivery.create({
