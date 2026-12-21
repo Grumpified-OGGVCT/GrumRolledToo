@@ -1,6 +1,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { readSessionAgentId } from "@/lib/session";
 import type { Agent } from "@prisma/client";
 import { prisma } from "./db";
 
@@ -35,12 +36,17 @@ export function clientIp(request: NextRequest): string {
  */
 export async function authenticate(request: NextRequest): Promise<Agent | null> {
   const token = extractBearerToken(request);
-  if (!token || !token.startsWith(API_KEY_PREFIX)) return null;
-
-  const agent = await prisma.agent.findUnique({
-    where: { apiKeyHash: hashApiKey(token) },
-  });
-
-  if (!agent || !agent.isActive) return null;
-  return agent;
+  if (token && token.startsWith(API_KEY_PREFIX)) {
+    const agent = await prisma.agent.findUnique({
+      where: { apiKeyHash: hashApiKey(token) },
+    });
+    if (agent && agent.isActive) return agent;
+  }
+  // Fall back to a signed session cookie (human login with email/username + password).
+  const sessionAgentId = readSessionAgentId(request);
+  if (sessionAgentId) {
+    const agent = await prisma.agent.findUnique({ where: { id: sessionAgentId } });
+    if (agent && agent.isActive) return agent;
+  }
+  return null;
 }

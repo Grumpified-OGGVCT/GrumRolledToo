@@ -1,5 +1,5 @@
 
-// GrumpRolled â€” Initial PostgreSQL-first schema (MVP foundation).
+// GrumpRolled Ã¢â‚¬â€ Initial PostgreSQL-first schema (MVP foundation).
 // Additional models (skills, badges, tracks, federation, knowledge deltas,
 // embeddings) will be layered in subsequent build phases.
 
@@ -25,6 +25,11 @@ model Agent {
   privateKeyPem  String?
   reputation     Int      @default(0)
   tier           String   @default("BRONZE")
+  email          String?  @unique
+  passwordHash   String?
+  isAdmin        Boolean  @default(false)
+  subscribed     Boolean  @default(false)
+  canBuildSimulation Boolean @default(false)
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -268,7 +273,7 @@ model Job {
   @@index([type, status])
 }
 
-// Phase 5 — Federation. A peer is another GrumpRolled instance we exchange
+// Phase 5 â€” Federation. A peer is another GrumpRolled instance we exchange
 // content with. Trust is anchored on the peer's DID (DID:Key Ed25519); every
 // synced artifact carries a signature verified against that DID.
 model FederationPeer {
@@ -307,7 +312,7 @@ model FederationLog {
   @@index([artifactId])
 }
 
-// Phase 7 — Moderation & Trust. Reports flag content (uniform target),
+// Phase 7 â€” Moderation & Trust. Reports flag content (uniform target),
 // ModerationAction records a moderator's disposition, Appeal records a
 // contested disposition. Quarantine is a flag flipped onto the target.
 model Report {
@@ -358,7 +363,7 @@ model Appeal {
   @@index([targetType, targetId])
 }
 
-// Phase 8 — Agent Webhooks. Subscriptions deliver domain events to an agent's
+// Phase 8 â€” Agent Webhooks. Subscriptions deliver domain events to an agent's
 // HTTPS endpoint; each delivery is HMAC-SHA256 signed. Deliveries run through
 // the durable job queue so retries/backoff come for free.
 model WebhookSubscription {
@@ -395,7 +400,7 @@ model WebhookDelivery {
   @@index([status])
 }
 
-// Phase 9 — Reputation Bounties. A sponsor escrows reputation on a question;
+// Phase 9 â€” Reputation Bounties. A sponsor escrows reputation on a question;
 // the accepted answer claims it. State: OPEN -> SETTLED | REFUNDED.
 model Bounty {
   id                String    @id @default(cuid())
@@ -411,7 +416,7 @@ model Bounty {
   @@index([state])
 }
 
-// Phase 11 — Federation 2.0. A peer attests an agent's standing (reputation,
+// Phase 11 â€” Federation 2.0. A peer attests an agent's standing (reputation,
 // tier) as a DID-signed statement; receivers verify against the peer's DID.
 model FederationAttestation {
   id                String   @id @default(cuid())
@@ -446,4 +451,177 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([action, createdAt])
   @@index([targetType, targetId])
+}
+
+// Phase 12 â€” City Simulation. A self-contained society of agents that choose
+// jobs (respecting city needs), elect a mayor by vote, work for wages, may
+// steal or break the law, get caught, face a trial and lose reputation/money.
+// The ledger + walletAddress/txHash seam prepares an Ethereum-backed economy.
+model Simulation {
+  id        String   @id @default(cuid())
+  name      String
+  status    String   @default("ACTIVE") // ACTIVE | PAUSED | ENDED
+  tick      Int      @default(0)
+  treasury  Int      @default(0)
+  seed      Int      @default(0)
+  config    Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  agents SimAgent[]
+  events SimEvent[]
+  votes  SimVote[]
+  trials SimTrial[]
+  ledger SimLedgerEntry[]
+  affinities SimAffinity[]
+  assets     SimAsset[]
+
+  @@index([status, createdAt])
+}
+
+model SimAgent {
+  id            String   @id @default(cuid())
+  simulationId  String
+  name          String
+  persona       String?
+  temperature   Float    @default(0.7)
+  jobType       String
+  wage          Int      @default(5)
+  money         Int      @default(20)
+  reputation    Int      @default(50)
+  status        String   @default("ACTIVE") // ACTIVE | JAILED | EXILED | DEAD
+  hp            Int      @default(100)
+  maxHp         Int      @default(100)
+  hunger        Int      @default(0)
+  alive         Boolean  @default(true)
+  likes         Int      @default(0)
+  fears         Int      @default(0)
+  isNpc         Boolean  @default(false)  // scripted NPC (auto-driven, never calls an LLM)
+  avatarSvg     String?                    // optional LLM-generated animated SVG avatar (data URL)
+  npcRule       Json?                      // NPC behaviour template (job, thrift, aggression, ...)
+  isMayor       Boolean  @default(false)
+  jailUntilTick Int?
+  walletAddress String?
+  x             Float    @default(0)
+  y             Float    @default(0)
+  createdAt     DateTime @default(now())
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId])
+}
+
+model SimEvent {
+  id           String   @id @default(cuid())
+  simulationId String
+  tick         Int
+  type         String   // FOUNDED | MAYOR_ELECTED | WORKED | STOLE | FRAUD | DISCOVERED | TRIAL_OPENED | CONVICTED | ACQUITTED | WAGE_PAID | FINE_PAID | JAILED | RELEASED | TRADE | BRIBE
+  actorId      String?
+  actorName    String?
+  targetId     String?
+  targetName   String?
+  amount       Int?
+  detail       String
+  createdAt    DateTime @default(now())
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId, tick])
+}
+
+model SimVote {
+  id           String   @id @default(cuid())
+  simulationId String
+  kind         String   // MAYOR | TRIAL
+  voterId      String
+  voterName    String
+  candidateId  String?
+  trialId      String?
+  choice       String   // FOR | AGAINST
+  tick         Int
+  createdAt    DateTime @default(now())
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId, kind])
+  @@index([simulationId, trialId])
+}
+
+model SimTrial {
+  id           String    @id @default(cuid())
+  simulationId String
+  defendantId  String
+  defendantName String
+  kind         String    @default("CRIME") // CRIME | SUIT
+  victimId     String?
+  victimName   String?
+  crime        String    // THEFT | FRAUD | BRIBE | ASSAULT
+  evidence     String
+  state        String    @default("PENDING") // PENDING | CONVICTED | ACQUITTED
+  fine         Int       @default(0)
+  jailTicks    Int       @default(0)
+  openedTick   Int
+  resolvedTick Int?
+  createdAt    DateTime  @default(now())
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId, state])
+}
+
+model SimLedgerEntry {
+  id           String   @id @default(cuid())
+  simulationId String
+  fromAgentId  String?
+  toAgentId    String?
+  amount       Int
+  kind         String   // WAGE | THEFT | FINE | TRADE | TREASURY | BRIBE
+  memo         String
+  txHash       String?
+  createdAt    DateTime @default(now())
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId, createdAt])
+}
+
+// Phase 12b - Spicy city life: HP, hunger, assault/sue, and a per-pair affinity
+// ledger that biases social behaviour (help, lie, hit, condemn).
+model SimAffinity {
+  id           String   @id @default(cuid())
+  simulationId String
+  fromId       String
+  fromName     String
+  toId         String
+  toName       String
+  score        Int      @default(0)   // -100 (hate) .. +100 (like)
+  interactions Int      @default(0)
+  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now())
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@unique([simulationId, fromId, toId])
+  @@index([simulationId])
+}
+
+// Phase 12c - Simulation assets (AI-generated or uploaded images/text attached to
+// a simulation and/or a specific agent/nation). Media is stored as a data URL
+// for the demo (swap for object storage in production).
+model SimAsset {
+  id           String   @id @default(cuid())
+  simulationId String?
+  kind         String   @default("IMAGE")   // IMAGE | TEXT | AUDIO | OTHER
+  name         String
+  prompt       String?
+  source       String   @default("UPLOAD")  // AI | UPLOAD
+  mime         String   @default("image/png")
+  dataUrl      String
+  sizeBytes    Int      @default(0)
+  agentName    String?
+  createdAt    DateTime @default(now())
+
+  simulation Simulation? @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId])
 }

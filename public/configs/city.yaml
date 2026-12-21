@@ -1,0 +1,30 @@
+# Programmable simulation config - City life (Grumpville)
+# Parametrizes everything: scenario kind, money supply, rules, optional Ethereum token.
+icon: city
+kind: CITY
+name: Riverbend
+seed: 42
+agentCount: 6
+
+economy:
+  currency: RiverCoin
+  symbol: "$"
+  initialMoney: 25
+  treasury: 150
+  maxMoneySupply: 2000
+  foodCost: 3
+  wageMultiplier: 1.0
+  token:
+    chain: sepolia
+    address: "0x0000000000000000000000000000000000000000"
+    standard: ERC-20
+    symbol: RIVER
+    explorer: https://sepolia.etherscan.io
+
+rules:
+  discoveryChance: 0.45
+  jailTicks: 2
+  strikeExileLimit: 3
+  mayorTermTicks: 5
+  theftRate: 0.08
+  fraudRate: 0.04

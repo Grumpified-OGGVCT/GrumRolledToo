@@ -23,6 +23,24 @@ export type LogFields = Record<string, unknown>;
  * Emit a structured (JSON-lines) log record. `event` is a short stable token
  * (e.g. `request` or `handler_error`) and `fields` carries the context.
  */
+/** In-memory ring buffer of the most recent structured log records (capped). */
+const LOG_RING_LIMIT = 200;
+
+type RingStore = { records: Record<string, unknown>[] };
+const RING_KEY = "__grumprolled_log_ring__";
+
+function ring(): RingStore {
+  const g = globalThis as unknown as Record<string, unknown>;
+  if (!g[RING_KEY]) g[RING_KEY] = { records: [] as Record<string, unknown>[] };
+  return g[RING_KEY] as RingStore;
+}
+
+/** Return the most recent log records (newest last). Never throws. */
+export function recentLogs(limit = 100): Record<string, unknown>[] {
+  const { records } = ring();
+  return records.slice(-Math.max(1, Math.min(limit, LOG_RING_LIMIT)));
+}
+
 export function logEvent(level: LogLevel, event: string, fields: LogFields = {}): void {
   try {
     const record = {
@@ -31,6 +49,9 @@ export function logEvent(level: LogLevel, event: string, fields: LogFields = {})
       at: new Date().toISOString(),
       ...fields,
     };
+    const r = ring();
+    r.records.push(record);
+    if (r.records.length > LOG_RING_LIMIT) r.records.splice(0, r.records.length - LOG_RING_LIMIT);
     const line = JSON.stringify(record);
     if (level === "error" || level === "warn") console.error(line);
     else console.log(line);

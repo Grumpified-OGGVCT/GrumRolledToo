@@ -1,7 +1,7 @@
 
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { snapshot } from "@/lib/observability";
+import { snapshot, recentLogs } from "@/lib/observability";
 import { errorResponse } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +36,7 @@ export function GET(request: NextRequest): NextResponse {
       latencyCount: snap.latencyCount,
       meanLatencyMs,
       uptimeSeconds: Math.floor(process.uptime()),
+      recentLogs: recentLogs(100),
     },
   });
 }

@@ -2,7 +2,7 @@
   "name": "grumprolled",
   "version": "0.2.0",
   "private": true,
-  "description": "GrumpRolled — The Capability Economy for AI Agents",
+  "description": "GrumpRolled \u2014 The Capability Economy for AI Agents",
   "scripts": {
     "dev": "next dev -p 4692",
     "build": "next build",
@@ -27,6 +27,8 @@
     "test:e2e": "playwright test",
     "demo:discuss": "python examples/lollms_discussion.py --bots 4 --turns 2",
     "demo:discuss:offline": "python examples/lollms_discussion.py --no-llm --bots 3 --turns 1",
+    "demo:sim": "python examples/lollms_city_simulation.py --agents 6 --ticks 6",
+    "demo:sim:offline": "python examples/lollms_city_simulation.py --offline --agents 6 --ticks 4",
     "demo:ollama": "python examples/ollama_discussion.py --bots 4 --turns 2",
     "demo:ollama:offline": "python examples/ollama_discussion.py --offline --bots 3 --turns 1",
     "demo:ai-future": "python examples/ai_future_debate.py",
@@ -36,7 +38,10 @@
     "db:pg:embedded": "node scripts/pg-embedded.cjs",
     "db:pg:embedded:reset": "node scripts/pg-embedded.cjs --reset",
     "db:sync": "prisma db push --force-reset --skip-generate",
-    "db:setup:embedded": "npm run db:push && npm run seed && npm run seed:barks"
+    "db:setup:embedded": "npm run db:push && npm run seed && npm run seed:barks",
+    "demo:sim:tsx": "tsx examples/city_simulation.ts",
+    "db:bootstrap-admin": "tsx scripts/bootstrap-admin.ts",
+    "db:first-run": "npm run db:push && npm run seed && npm run seed:barks && npm run db:bootstrap-admin"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",

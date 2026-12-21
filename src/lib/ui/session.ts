@@ -56,13 +56,46 @@ export function clearSession(): void {
  * Reactive session state. SSR-safe (returns null until mounted) and keeps
  * multiple tabs in sync through a custom window event.
  */
+type MeShape = {
+  username: string;
+  preferredName: string;
+  email?: string | null;
+  reputation?: number;
+  tier?: string;
+  isAdmin?: boolean;
+  canBuildSimulation?: boolean;
+};
+
+/** Fetch the cookie session identity (email/password login). Returns null if not signed in. */
+async function fetchCookieSession(): Promise<Session | null> {
+  try {
+    const res = await fetch("/api/v1/auth/me", { credentials: "include" });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { ok?: boolean; data?: MeShape };
+    const me = json?.data;
+    if (!json?.ok || !me?.username) return null;
+    const local = loadSession();
+    return {
+      apiKey: local?.apiKey ?? "",
+      username: me.username,
+      preferredName: me.preferredName || me.username,
+      reputation: me.reputation ?? 0,
+      tier: me.tier ?? (me.isAdmin ? "ADMIN" : "BRONZE"),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function useSession() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setSession(loadSession());
+    const local = loadSession();
+    setSession(local);
     setReady(true);
+    void fetchCookieSession().then((c) => { if (c) setSession(c); });
     const refresh = () => setSession(loadSession());
     window.addEventListener("gr-session-change", refresh);
     window.addEventListener("storage", refresh);
@@ -74,6 +107,7 @@ export function useSession() {
 
   const logout = useCallback(() => {
     clearSession();
+    void fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined);
   }, []);
 
   return { session, ready, logout };

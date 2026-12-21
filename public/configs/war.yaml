@@ -1,0 +1,52 @@
+# Programmable simulation config - War game between many nations
+icon: war
+kind: WAR
+name: Grump World War
+seed: 7
+
+economy:
+  currency: WarCoin
+  symbol: "$"
+  initialMoney: 120
+  treasury: 60
+  maxMoneySupply: 0
+  foodCost: 4
+  wageMultiplier: 1.0
+  token:
+    chain: sepolia
+    address: "0x0000000000000000000000000000000000000000"
+    standard: ERC-20
+    symbol: WAR
+
+rules:
+  discoveryChance: 0.4
+  jailTicks: 1
+  strikeExileLimit: 5
+  mayorTermTicks: 5
+  theftRate: 0
+  fraudRate: 0
+
+agents:
+  - name: Valoria
+    persona: A militaristic empire that expands by conquest.
+    temperature: 1.1
+  - name: Kestrel
+    persona: A cautious trading nation that fortifies first.
+    temperature: 0.4
+  - name: Drakmar
+    persona: A fierce realm that loves a fight.
+    temperature: 1.2
+  - name: Solis
+    persona: A prosperous diplomatic state that prefers truces.
+    temperature: 0.6
+
+war:
+  nations: 4
+  provincesPerNation: 3
+  startingArmy: 10
+  startingTreasury: 120
+  recruitCost: 12
+  attackPower: 8
+  fortifyCost: 10
+  truceTicks: 3
+  victoryProvinces: 8

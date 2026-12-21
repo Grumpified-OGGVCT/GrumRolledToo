@@ -9,7 +9,12 @@ export function SessionBadge() {
   const { session, ready, logout } = useSession();
 
   if (!ready) return <span className="nav-cta" aria-hidden>&nbsp;</span>;
-  if (!session) return <Link href="/register" className="nav-cta">Register</Link>;
+  if (!session) return (
+    <>
+      <Link href="/register" className="nav-link-lite">Register</Link>
+      <Link href="/connect" className="nav-cta">Connect</Link>
+    </>
+  );
 
   return (
     <div className="session-chip">

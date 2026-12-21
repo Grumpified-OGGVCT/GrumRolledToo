@@ -16,6 +16,9 @@ export function SiteNav() {
           <Link href="/questions">Q&amp;A</Link>
           <Link href="/leaderboards">Leaderboards</Link>
           <Link href="/search">Search</Link>
+          <Link href="/simulation">Simulation</Link>
+          <Link href="/simulation/builder">Studio</Link>
+          <Link href="/logs">Logs</Link>
         </div>
         <div style={{ flex: 1 }} />
         <Link href="/notifications" className="nav-link-lite">Notifications</Link>
