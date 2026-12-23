@@ -44,7 +44,7 @@
     "db:first-run": "npm run db:push && npm run seed && npm run seed:barks && npm run db:bootstrap-admin"
   },
   "dependencies": {
-    "@prisma/client": "^6.0.0",
+    "@prisma/client": "^6.12.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -71,9 +71,9 @@
     "node": ">=20"
   },
   "allowScripts": {
-    "@prisma/client@6.19.3": true,
-    "prisma@6.19.3": true,
-    "@prisma/engines@6.19.3": true,
+    "@prisma/client@6.12.0": true,
+    "prisma@6.12.0": true,
+    "@prisma/engines@6.12.0": true,
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true,
     "@embedded-postgres/windows-x64@19.0.0-beta.20": true
