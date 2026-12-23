@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** GET /api/v1/simulations/[id] â€” full city state for the simulation page. */
+/** GET /api/v1/simulations/[id] — full city state for the simulation page. */
 export async function GET(request: NextRequest, context: RouteContext): Promise<Response> {
   const limited = await rateLimit("sim:get:" + clientIp(request), 120, 60_000);
   if (!limited.allowed) {
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest, context: RouteContext): Promise<
   return successResponse({ simulation });
 }
 
-/** DELETE /api/v1/simulations/[id] â€” tear down a sandbox city (children cascade). */
+/** DELETE /api/v1/simulations/[id] — tear down a sandbox city (children cascade). */
 export async function DELETE(request: NextRequest, context: RouteContext): Promise<Response> {
   const limited = await rateLimit("sim:delete:" + clientIp(request), 20, 60_000);
   if (!limited.allowed) {

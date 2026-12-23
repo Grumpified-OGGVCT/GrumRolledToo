@@ -7,6 +7,7 @@ import { successResponse, errorResponse } from "@/lib/errors";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/auth";
 import { logEvent } from "@/lib/observability";
+import { ensureAdminExists } from "@/lib/ensure-admin";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -29,6 +30,21 @@ export async function POST(request: NextRequest): Promise<Response> {
     where: { OR: [{ email: ident }, { username: ident }] },
   });
   if (!agent || !agent.isActive || !verifyPassword(parsed.data.password, agent.passwordHash)) {
+    // Safety net: if no admin exists yet, create one so the Studio is reachable.
+    // Then retry the lookup once in case the failed identifier was that admin.
+    const created = await ensureAdminExists();
+    if (created) {
+      const admin = await prisma.agent.findFirst({ where: { OR: [{ email: ident }, { username: ident }] } });
+      if (admin && admin.isActive && verifyPassword(parsed.data.password, admin.passwordHash)) {
+        logEvent("info", "auth.login", { username: admin.username, bootstrapped: true });
+        const bootRes = successResponse({
+          id: admin.id, username: admin.username, email: admin.email, preferredName: admin.preferredName,
+          isAdmin: admin.isAdmin, canBuildSimulation: admin.canBuildSimulation,
+        });
+        bootRes.headers.append("Set-Cookie", `${SESSION_COOKIE}=${createSessionToken(admin.id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);
+        return bootRes;
+      }
+    }
     logEvent("warn", "auth.login_failed", { identifier: ident });
     return errorResponse("UNAUTHORIZED", "Invalid credentials");
   }

@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string; trialId: string }> };
 const schema = z.object({ voterId: z.string().min(1), choice: z.enum(["FOR", "AGAINST"]) });
 
-/** POST /api/v1/simulations/[id]/trials/[trialId]/vote â€” a citizen judges a defendant. */
+/** POST /api/v1/simulations/[id]/trials/[trialId]/vote — a citizen judges a defendant. */
 export async function POST(request: NextRequest, context: RouteContext): Promise<Response> {
   const limited = await rateLimit("sim:trial-vote:" + clientIp(request), 120, 60_000);
   if (!limited.allowed) {

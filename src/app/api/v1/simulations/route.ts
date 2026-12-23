@@ -34,7 +34,7 @@ const createSchema = z.object({
   config: z.record(z.string(), z.unknown()).optional(),
 });
 
-/** GET /api/v1/simulations â€” list recent simulations (public sandbox). */
+/** GET /api/v1/simulations — list recent simulations (public sandbox). */
 export async function GET(request: NextRequest): Promise<Response> {
   const limited = await rateLimit(`sim:list:${clientIp(request)}`, 60, 60_000);
   if (!limited.allowed) {
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   return successResponse({ simulations });
 }
 
-/** POST /api/v1/simulations â€” found a new city and insert its citizens. */
+/** POST /api/v1/simulations — found a new city and insert its citizens. */
 export async function POST(request: NextRequest): Promise<Response> {
   // Authorized connected users only: creating/build simulation requires the builder capability.
   const gate = await requireBuilderAccess(request);

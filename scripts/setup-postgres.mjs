@@ -84,6 +84,9 @@ function main() {
   console.log("-> Validating bark catalog ...");
   if (run("npm", ["run", "seed:barks"]) !== 0) process.exit(1);
 
+  console.log("-> Bootstrapping the first admin account ...");
+  if (run("npm", ["run", "db:bootstrap-admin"]) !== 0) process.exit(1);
+
   console.log("");
   console.log("OK Database ready. Start the app with: npm run dev");
 }

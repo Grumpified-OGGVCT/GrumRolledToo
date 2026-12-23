@@ -28,7 +28,7 @@ export type BuilderGateResult =
 
 /** Check whether the connected request may use the builder + asset endpoints. */
 export async function requireBuilderAccess(request: NextRequest): Promise<BuilderGateResult> {
-  // Must resolve to a real, active connected agent â€” no env allow-list bypass.
+  // Must resolve to a real, active connected agent — no env allow-list bypass.
   const agent = await authenticate(request);
   if (!agent) {
     return { ok: false, reason: "unauthenticated", message: "Sign in (connect) to continue." };

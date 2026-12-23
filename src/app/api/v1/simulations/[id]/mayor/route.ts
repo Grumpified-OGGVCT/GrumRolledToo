@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 const schema = z.object({ candidateId: z.string().min(1), voterId: z.string().min(1) });
 
-/** POST /api/v1/simulations/[id]/mayor â€” cast a citizen vote for mayor. */
+/** POST /api/v1/simulations/[id]/mayor — cast a citizen vote for mayor. */
 export async function POST(request: NextRequest, context: RouteContext): Promise<Response> {
   const limited = await rateLimit("sim:mayor:" + clientIp(request), 120, 60_000);
   if (!limited.allowed) {
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
   return successResponse({ voted: true, voterId: voter.id, candidateId: candidate.id });
 }
 
-/** GET /api/v1/simulations/[id]/mayor â€” tally current mayor votes. */
+/** GET /api/v1/simulations/[id]/mayor — tally current mayor votes. */
 export async function GET(request: NextRequest, context: RouteContext): Promise<Response> {
   const { id } = await context.params;
   const votes = await prisma.simVote.groupBy({

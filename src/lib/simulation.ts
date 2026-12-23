@@ -513,7 +513,7 @@ export async function tickSimulation(
     });
 
     if (agent.isNpc) {
-      // Scripted NPC: an automated rule decides â€” never calls the LLM.
+      // Scripted NPC: an automated rule decides — never calls the LLM.
       decision = npcDecision(
         selfSnapshot,
         (agent.npcRule as NpcRule | null) ?? null,
@@ -721,7 +721,7 @@ export async function tickSimulation(
       }
     } else if (decision.action === "PUNCH" && living.length > 1) {
       // Assault + robbery: hurt a peer and take their money. A surviving victim
-      // can SUE â€” the town will vote to condemn or acquit.
+      // can SUE — the town will vote to condemn or acquit.
       const others = living.filter((v) => v.id !== agent.id && v.alive && v.hp > 0);
       const victim = (decision.targetId ? others.find((v) => v.id === decision.targetId) : undefined)
         ?? others[Math.floor(rng() * others.length)];
@@ -762,7 +762,7 @@ export async function tickSimulation(
             detail: `${victim.name} was beaten to death by ${agent.name}`,
           });
         } else {
-          // Victim survives and automatically sues â€” the town jury will decide.
+          // Victim survives and automatically sues — the town jury will decide.
           await prisma.simTrial.create({
             data: {
               simulationId,
@@ -835,7 +835,7 @@ export async function tickSimulation(
           targetName: peer.name,
           detail: `${agent.name} to ${peer.name}: "${line}"`,
         });
-        // Gossip: the speaker passes along up to two things it recently saw â€”
+        // Gossip: the speaker passes along up to two things it recently saw —
         // the listener now "knows" them too (recorded as GOSSIP on the peer).
         // The CHAT event itself is a rumour if the speaker witnessed something.
         const rumours = perceived.events

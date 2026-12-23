@@ -26,7 +26,7 @@ const tickBodySchema = z.object({
 });
 
 /**
- * POST /api/v1/simulations/[id]/tick â€” advance the simulation one tick.
+ * POST /api/v1/simulations/[id]/tick — advance the simulation one tick.
  *
  * Optional JSON body: `{ decisions: { <agentId>: { action, targetId?, thought? } } }`
  * lets an external LLM driver (e.g. the Python `lollms_client` example) supply

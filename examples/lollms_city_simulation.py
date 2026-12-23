@@ -407,7 +407,21 @@ def llm_decision(llm, tick: int, state: dict, agent: dict) -> dict:
 
 
 def heuristic_decision(state: dict, agent: dict) -> dict:
-    """Offline decider - the same greedy-but-bounded brain as the TS fallback."""
+    """Offline decider - mirrors the greedy-but-bounded brain of the TS fallback.
+
+    Used when no LLM is available (``--offline`` or an unconfigured client).
+    Picks one action from the shared vocabulary based on the agent's own
+    money, reputation and ``temperature`` (heat), plus a random roll:
+
+    - STEAL from the richest solvent peer when desperate and hot enough,
+    - FRAUD the treasury when desperate but no peer is worth robbing,
+    - CHAT with a random peer or HELP the poorest one on high rolls,
+    - otherwise WORK for a fair wage.
+
+    ``temperature`` scales mischief: calm citizens mostly work, hot-headed
+    ones are likelier to steal or skim. Never performs actions that need a
+    target (STEAL, CHAT, HELP) unless a suitable peer exists.
+    """
     agents = state.get("agents", [])
     victims = [a for a in agents if a["id"] != agent["id"] and a.get("money", 0) > 0]
     desperate = agent.get("money", 0) < 15 or agent.get("reputation", 50) < 35

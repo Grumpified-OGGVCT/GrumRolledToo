@@ -37,7 +37,7 @@ export type EconomyConfig = {
   foodCost: number;
   /** Current market price of food (optional; defaults to foodCost). */
   foodPrice?: number;
-  /** Authority price ceiling â€” above this, the town caps & fines (optional). */
+  /** Authority price ceiling — above this, the town caps & fines (optional). */
   priceCap?: number;
   /** Multiplier applied to job wages. */
   wageMultiplier: number;

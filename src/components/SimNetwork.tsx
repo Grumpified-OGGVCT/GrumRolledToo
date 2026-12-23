@@ -290,7 +290,7 @@ export default function SimNetwork({ agents, events, tick }: Props) {
                 {a.name.length > 12 ? a.name.slice(0, 11) + "…" : a.name}
               </text>
               <text y={radius + 25} textAnchor="middle" fontSize="8" fill="var(--ink-dim)">
-                {a.isNpc ? "NPC Â· " + a.jobType : a.jobType}
+                {a.isNpc ? "NPC · " + a.jobType : a.jobType}
               </text>
               <circle r={radius} fill="transparent" />
               {a.isMayor && (

@@ -268,7 +268,7 @@ export default function SimulationPage() {
             <div className="row between center" style={{ padding: "0.35rem 0.5rem 0.5rem" }}>
               <h3 style={{ margin: 0 }}>Live city network</h3>
               <span className="muted" style={{ fontSize: "0.78rem" }}>
-                Hover a node for stats Â· edges are this tick&apos;s interactions
+                Hover a node for stats · edges are this tick&apos;s interactions
               </span>
             </div>
             <SimNetwork agents={sim.agents as unknown as NetworkAgent[]} events={sim.events as unknown as NetworkEvent[]} tick={sim.tick} />
@@ -333,7 +333,7 @@ export default function SimulationPage() {
                 <div className="progress-track" style={{ marginTop: "0.4rem" }} title={"HP " + a.hp + "/" + a.maxHp}>
                   <div className="progress-fill" style={{ width: Math.max(0, Math.min(100, (a.hp / Math.max(1, a.maxHp)) * 100)) + "%", background: a.hp < 30 ? "linear-gradient(90deg,#ff5b8f,#ff8a5b)" : undefined }} />
                 </div>
-                <div className="faint" style={{ marginTop: "0.25rem" }}>{"HP " + a.hp + "/" + a.maxHp + " Â· hunger " + a.hunger}</div>
+                <div className="faint" style={{ marginTop: "0.25rem" }}>{"HP " + a.hp + "/" + a.maxHp + " · hunger " + a.hunger}</div>
                 <div className="faint" style={{ marginTop: "0.4rem" }}>
                   {a.status === "JAILED" ? "jailed until tick " + a.jailUntilTick : a.status}
                 </div>
