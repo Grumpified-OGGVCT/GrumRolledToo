@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { npcDecision, addNpcsFromTemplate, type NpcRule } from "@/lib/sim-npc";
 import { computePerception, gossipFrom, type Perception } from "@/lib/sim-perception";
 import { normalizeSimConfig, type SimConfig } from "@/lib/sim-config";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
 
 export type JobSpec = {

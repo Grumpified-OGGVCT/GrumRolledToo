@@ -17,7 +17,7 @@
  *   DEVELOP  - grow a province's value (+treasury income)
  */
 
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { normalizeSimConfig, type SimConfig } from "@/lib/sim-config";
 

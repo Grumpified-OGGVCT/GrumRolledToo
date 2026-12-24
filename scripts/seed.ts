@@ -1,6 +1,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
-import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
 
 // tsx/node do not auto-load .env the way Next.js/Prisma CLI do, so hydrate
 // DATABASE_URL from .env/.env.local before constructing the client.
@@ -25,7 +26,12 @@ function loadEnv(): void {
 
 loadEnv();
 
-const prisma = new PrismaClient();
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error("DATABASE_URL must be set before running the seed script.");
+}
+
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
 type ChannelSeed = {
   type: "CORE_WORK" | "SPECIALISED" | "DREAM_LAB";

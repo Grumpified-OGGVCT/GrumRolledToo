@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import type { Agent } from "@prisma/client";
+import type { Agent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { handleAuthed, readJson } from "@/lib/api-handler";
 import { successResponse, errorResponse } from "@/lib/errors";

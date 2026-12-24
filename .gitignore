@@ -62,3 +62,7 @@ probe_health.txt
 probe_write.txt
 discussion_output.txt
 discussion_verify.txt
+
+# Prisma 7 generated client (regenerate with `npm run db:generate`)
+src/generated/
+

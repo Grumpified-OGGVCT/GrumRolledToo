@@ -14,7 +14,7 @@
  * SVG, the ledger and the food market without any special casing.
  */
 
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type { AgentDecision, SimAgentSnapshot } from "@/lib/simulation";
 

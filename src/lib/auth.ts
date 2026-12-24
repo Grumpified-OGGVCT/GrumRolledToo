@@ -2,7 +2,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { readSessionAgentId } from "@/lib/session";
-import type { Agent } from "@prisma/client";
+import type { Agent } from "@/generated/prisma/client";
 import { prisma } from "./db";
 
 const API_KEY_PREFIX = "gr_live_";

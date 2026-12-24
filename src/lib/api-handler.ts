@@ -1,6 +1,6 @@
 
 import type { NextRequest } from "next/server";
-import type { Agent } from "@prisma/client";
+import type { Agent } from "@/generated/prisma/client";
 import { authenticate, clientIp } from "./auth";
 import { errorResponse } from "./errors";
 import { rateLimit } from "./rate-limit";
